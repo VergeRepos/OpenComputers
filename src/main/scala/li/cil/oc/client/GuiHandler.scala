@@ -117,17 +117,24 @@ object GuiHandler extends CommonGuiHandler {
                     case rack: TileEntity with api.internal.Rack =>
                       def inRange = player.isEntityAlive && !rack.isInvalid && rack.getDistanceFrom(player.posX, player.posY, player.posZ) < term.range * term.range
                       if (inRange) {
-                        if (term.sidedKeys.contains(key)) return new gui.Screen(term.buffer, true, () => true, () => {
-                          // Check if someone else bound a term to our server.
-                          if (stack.getTagCompound.getString(Settings.namespace + "key") != key) {
-                            Minecraft.getMinecraft.displayGuiScreen(null)
-                          }
-                          // Check whether we're still in range.
-                          if (!inRange) {
-                            Minecraft.getMinecraft.displayGuiScreen(null)
-                          }
-                          true
-                        })
+                        if (term.sidedKeys.contains(key)) {
+                          // Apply terminal-specific colors
+                          val fg = terminal.getForegroundColor(stack)
+                          val bg = terminal.getBackgroundColor(stack)
+                          term.setTerminalColors(fg, bg)
+                          term.applyTerminalColorsToBuffer()
+                          new gui.Screen(term.buffer, true, () => true, () => {
+                            // Check if someone else bound a term to our server.
+                            if (stack.getTagCompound.getString(Settings.namespace + "key") != key) {
+                              Minecraft.getMinecraft.displayGuiScreen(null)
+                            }
+                            // Check whether we're still in range.
+                            if (!inRange) {
+                              Minecraft.getMinecraft.displayGuiScreen(null)
+                            }
+                            true
+                          })
+                        }
                         else player.addChatMessage(Localization.Terminal.InvalidKey)
                       }
                       else player.addChatMessage(Localization.Terminal.OutOfRange)

@@ -9,6 +9,13 @@ local core_cursor = {}
 
 core_cursor.vertical = {}
 
+-- Cursor styles
+core_cursor.vertical.styles = {
+  block = "block",
+  underline = "underline",
+  bar = "bar"
+}
+
 function core_cursor.vertical:move(n)
   local s = math.max(math.min(self.index + n, self.len), 0)
   if s == self.index then return end
@@ -115,6 +122,9 @@ function core_cursor.vertical:echo(arg, num)
     arg = ""
   elseif not arg or arg == true then -- blink
     local char = self.char_at_cursor
+    local win = tty.window
+    local gpu = win.gpu
+
     if (arg == nil and not char) or (arg and not self.blinked) then
       char = char or self:echo("") --scroll and get char
       if not char[1] then return false end
@@ -122,10 +132,24 @@ function core_cursor.vertical:echo(arg, num)
       if not arg then
         out:write("\0277")
         char.saved = win.saved
-        gpu.setForeground(char[4] or char[2], not not char[4])
-        gpu.setBackground(char[5] or char[3], not not char[5])
+        local style = self.style or "block"
+        -- Draw cursor based on style
+        if style == "underline" then
+          gpu.setForeground(char[5] or char[3])
+          gpu.setBackground(char[4] or char[2])
+          gpu.set(win.x + win.dx, win.y + win.dy, "_")
+        elseif style == "bar" then
+          gpu.setForeground(char[5] or char[3])
+          gpu.setBackground(char[4] or char[2])
+          gpu.set(win.x + win.dx, win.y + win.dy, "|")
+        else -- block (default)
+          gpu.setForeground(char[4] or char[2], not not char[4])
+          gpu.setBackground(char[5] or char[3], not not char[5])
+        end
       end
-      out:write("\0277\27[7m"..char[1].."\0278")
+      if (self.style or "block") == "block" then
+        out:write("\0277\27[7m"..char[1].."\0278")
+      end
     elseif (arg and self.blinked) or (arg == false and char) then
       self.blinked = false
       gpu.set(win.x + win.dx, win.y + win.dy, char[1])
@@ -243,7 +267,8 @@ function core_cursor.read(cursor)
     end
 
     cursor:echo()
-    local pack = table.pack(computer.pullSignal(tty.window.blink and .5 or math.huge))
+    local blink_rate = cursor.blink_rate or 0.5
+    local pack = table.pack(computer.pullSignal(tty.window.blink and blink_rate or math.huge))
     local name = pack[1]
     cursor:echo(not name)
 

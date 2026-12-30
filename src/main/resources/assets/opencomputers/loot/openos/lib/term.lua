@@ -146,6 +146,42 @@ function term.getCursorBlink()
   return tty.window.blink
 end
 
+function term.setCursorStyle(style)
+  if not tty.window.cursor then
+    return false, "no active cursor"
+  end
+  if style ~= "block" and style ~= "underline" and style ~= "bar" then
+    return false, "invalid style (use: block, underline, bar)"
+  end
+  tty.window.cursor.style = style
+  return true
+end
+
+function term.getCursorStyle()
+  if not tty.window.cursor then
+    return nil
+  end
+  return tty.window.cursor.style or "block"
+end
+
+function term.setCursorBlinkRate(rate)
+  if not tty.window.cursor then
+    return false, "no active cursor"
+  end
+  if type(rate) ~= "number" or rate <= 0 then
+    return false, "invalid rate (must be positive number)"
+  end
+  tty.window.cursor.blink_rate = rate
+  return true
+end
+
+function term.getCursorBlinkRate()
+  if not tty.window.cursor then
+    return nil
+  end
+  return tty.window.cursor.blink_rate or 0.5
+end
+
 function term.pull(...)
   local args = table.pack(...)
   local timeout = math.huge

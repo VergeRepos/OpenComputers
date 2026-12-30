@@ -64,6 +64,22 @@ class TerminalServer(val rack: api.internal.Rack, val slot: Int) extends Environ
   var range = Settings.get.maxWirelessRange(Tier.Two)
   val keys = mutable.ListBuffer.empty[String]
 
+  // Terminal color settings (loaded from bound terminal, defaults)
+  private var terminalForegroundColor: Int = 0x00FF00
+  private var terminalBackgroundColor: Int = 0x000000
+
+  def setTerminalColors(fg: Int, bg: Int): Unit = {
+    terminalForegroundColor = fg
+    terminalBackgroundColor = bg
+  }
+
+  def applyTerminalColorsToBuffer(): Unit = {
+    if (buffer != null) {
+      buffer.setForegroundColor(terminalForegroundColor)
+      buffer.setBackgroundColor(terminalBackgroundColor)
+    }
+  }
+
   def hasAddress: Boolean = {
     if (rack != null) {
       val data = rack.getMountableData(slot)
@@ -180,6 +196,12 @@ class TerminalServer(val rack: api.internal.Rack, val slot: Int) extends Environ
     keyboard.load(nbt.getCompoundTag(Settings.namespace + "keyboard"))
     keys.clear()
     nbt.getTagList(Settings.namespace + "keys", NBT.TAG_STRING).foreach((tag: NBTTagString) => keys += tag.func_150285_a_())
+    if (nbt.hasKey(Settings.namespace + "termFg")) {
+      terminalForegroundColor = nbt.getInteger(Settings.namespace + "termFg")
+    }
+    if (nbt.hasKey(Settings.namespace + "termBg")) {
+      terminalBackgroundColor = nbt.getInteger(Settings.namespace + "termBg")
+    }
   }
 
   override def save(nbt: NBTTagCompound): Unit = {
@@ -187,6 +209,8 @@ class TerminalServer(val rack: api.internal.Rack, val slot: Int) extends Environ
     nbt.setNewCompoundTag(Settings.namespace + "buffer", buffer.save)
     nbt.setNewCompoundTag(Settings.namespace + "keyboard", keyboard.save)
     nbt.setNewTagList(Settings.namespace + "keys", keys)
+    nbt.setInteger(Settings.namespace + "termFg", terminalForegroundColor)
+    nbt.setInteger(Settings.namespace + "termBg", terminalBackgroundColor)
   }
 
   // ----------------------------------------------------------------------- //

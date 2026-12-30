@@ -10,6 +10,7 @@ import li.cil.oc.common.GuiType
 import li.cil.oc.server.{PacketSender => ServerPacketSender}
 import net.minecraft.entity.player.EntityPlayer
 import net.minecraft.item.ItemStack
+import net.minecraft.nbt.NBTTagCompound
 import net.minecraft.world.World
 
 class Terminal(val parent: Delegator) extends traits.Delegate {
@@ -18,7 +19,36 @@ class Terminal(val parent: Delegator) extends traits.Delegate {
   private var iconOn: Option[Icon] = None
   private var iconOff: Option[Icon] = None
 
+  // Terminal color themes (foreground, background RGB pairs)
+  object Themes {
+    val ClassicGreen = (0x00FF00, 0x000000)
+    val Amber = (0xFFB000, 0x1A1A00)
+    val WhiteOnBlack = (0xFFFFFF, 0x000000)
+    val Cyan = (0x00FFFF, 0x001111)
+    val Default = ClassicGreen
+  }
+
   def hasServer(stack: ItemStack) = stack.hasTagCompound && stack.getTagCompound.hasKey(Settings.namespace + "server")
+
+  def getForegroundColor(stack: ItemStack): Int = {
+    if (stack.hasTagCompound && stack.getTagCompound.hasKey(Settings.namespace + "termFg")) {
+      stack.getTagCompound.getInteger(Settings.namespace + "termFg")
+    } else Themes.Default._1
+  }
+
+  def getBackgroundColor(stack: ItemStack): Int = {
+    if (stack.hasTagCompound && stack.getTagCompound.hasKey(Settings.namespace + "termBg")) {
+      stack.getTagCompound.getInteger(Settings.namespace + "termBg")
+    } else Themes.Default._2
+  }
+
+  def setColors(stack: ItemStack, fg: Int, bg: Int): Unit = {
+    if (!stack.hasTagCompound) {
+      stack.setTagCompound(new NBTTagCompound())
+    }
+    stack.getTagCompound.setInteger(Settings.namespace + "termFg", fg)
+    stack.getTagCompound.setInteger(Settings.namespace + "termBg", bg)
+  }
 
   @SideOnly(Side.CLIENT)
   override def tooltipLines(stack: ItemStack, player: EntityPlayer, tooltip: util.List[String], advanced: Boolean) {
